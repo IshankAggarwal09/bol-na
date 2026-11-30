@@ -20,10 +20,13 @@ npm run dev
 ```bash
 cd bol-na
 docker-compose up
-# → Open http://localhost:3000
+# → Open http://localhost:3001
 ```
 
 No environment variables are required. The app runs entirely in the browser.
+
+> Note: The app runs on port 3001 via Docker.
+> Use Chrome for full voice functionality.
 
 ---
 

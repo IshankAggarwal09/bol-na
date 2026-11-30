@@ -20,6 +20,9 @@ export default function App() {
   const [comingSoonToast, setComingSoonToast] = useState(false);
 
   const handleSelectScenario = (scenario) => {
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
     if (!scenario.available) {
       setComingSoonToast(true);
       setTimeout(() => setComingSoonToast(false), 3000);

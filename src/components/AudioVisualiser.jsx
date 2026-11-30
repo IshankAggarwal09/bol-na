@@ -1,18 +1,18 @@
 import { useEffect, useRef } from "react";
 
 /**
- * AudioVisualiser — pulsating SVG circle that connects to mic amplitude via Web Audio API.
- * Falls back to CSS pulse animation when mic is not active.
+ * AudioVisualiser — slim subtle pulsing ring animation (max 80px diameter)
+ * Connects to mic amplitude via Web Audio API when available,
+ * no secondary mic icon inside.
  * @param {{ isListening: boolean, stream: MediaStream|null }} props
  */
 export function AudioVisualiser({ isListening, stream }) {
-  const canvasRef = useRef(null);
+  const circleRef = useRef(null);
   const animFrameRef = useRef(null);
   const analyserRef = useRef(null);
   const sourceRef = useRef(null);
   const ctxRef = useRef(null);
 
-  // Set up Web Audio API analyser when stream is available
   useEffect(() => {
     if (!stream || !isListening) {
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
@@ -28,7 +28,7 @@ export function AudioVisualiser({ isListening, stream }) {
       const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       ctxRef.current = audioCtx;
       const analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 256;
+      analyser.fftSize = 128;
       analyserRef.current = analyser;
 
       const source = audioCtx.createMediaStreamSource(stream);
@@ -37,16 +37,16 @@ export function AudioVisualiser({ isListening, stream }) {
 
       const bufferLength = analyser.frequencyBinCount;
       const dataArray = new Uint8Array(bufferLength);
-      const canvas = canvasRef.current;
+      const circle = circleRef.current;
 
       const draw = () => {
         animFrameRef.current = requestAnimationFrame(draw);
         analyser.getByteFrequencyData(dataArray);
         const avg = dataArray.reduce((a, b) => a + b, 0) / bufferLength;
-        const scale = 1 + (avg / 255) * 0.4;
+        const scale = 1 + (avg / 255) * 0.35;
 
-        if (canvas) {
-          canvas.style.transform = `scale(${scale})`;
+        if (circle) {
+          circle.style.transform = `scale(${scale})`;
         }
       };
       draw();
@@ -64,49 +64,38 @@ export function AudioVisualiser({ isListening, stream }) {
   }, [stream, isListening]);
 
   return (
-    <div className="relative flex items-center justify-center w-48 h-48 mx-auto select-none">
-      {/* Outer pulse rings */}
+    <div className="relative flex items-center justify-center w-20 h-20 max-w-[80px] max-h-[80px] mx-auto select-none">
+      {/* Outer subtle ring */}
       <div
-        className={`absolute rounded-full border-2 w-48 h-48 transition-all duration-300 ${
+        className={`absolute inset-0 rounded-full border transition-all duration-300 ${
           isListening
-            ? "border-red-500/40 animate-pulseRing"
-            : "border-indigo-500/20 animate-pulseRing"
+            ? "border-violet-500/50 animate-pulseRing"
+            : "border-violet-500/20"
         }`}
       />
+      {/* Middle subtle ring */}
       <div
-        className={`absolute rounded-full border w-36 h-36 transition-all duration-300 delay-150 ${
+        className={`absolute inset-2 rounded-full border transition-all duration-300 ${
           isListening
-            ? "border-red-400/30 animate-pulseRing"
-            : "border-indigo-400/15 animate-pulseRing"
+            ? "border-violet-400/40 animate-pulseRing"
+            : "border-violet-500/10"
         }`}
-        style={{ animationDelay: "0.3s" }}
+        style={{ animationDelay: "0.2s" }}
       />
-
-      {/* Core circle with canvas ref for Web Audio driven scaling */}
+      {/* Inner glowing core with dynamic scale */}
       <div
-        ref={canvasRef}
-        className={`relative z-10 w-28 h-28 rounded-full flex items-center justify-center transition-all duration-150 ${
+        ref={circleRef}
+        className={`w-10 h-10 rounded-full transition-transform duration-100 flex items-center justify-center ${
           isListening
-            ? "bg-red-500/20 shadow-lg shadow-red-500/30"
-            : "bg-indigo-500/15 shadow-lg shadow-indigo-500/20"
+            ? "bg-violet-600/30 shadow-[0_0_20px_rgba(139,92,246,0.5)] border border-violet-400/50"
+            : "bg-slate-800/80 border border-slate-700/60"
         }`}
       >
-        {/* Microphone icon */}
-        <svg
-          className={`w-10 h-10 transition-colors duration-300 ${
-            isListening ? "text-red-400" : "text-indigo-400"
+        <span
+          className={`w-3 h-3 rounded-full transition-colors duration-300 ${
+            isListening ? "bg-violet-400 animate-ping" : "bg-slate-500/60"
           }`}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={1.5}
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"
-          />
-        </svg>
+        />
       </div>
     </div>
   );
